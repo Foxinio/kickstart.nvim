@@ -185,6 +185,20 @@ local ok, err = xpcall(function()
 		end
 	end)
 
+	if vim.g.file_explorer == "neo-tree" then
+		check("neo-tree opens with window picker", function()
+			assert(require("window-picker").pick_window, "window-picker has no pick_window")
+			vim.cmd("Neotree show")
+			vim.wait(500)
+			local ok = false
+			for _, win in ipairs(api.nvim_list_wins()) do
+				ok = ok or vim.bo[api.nvim_win_get_buf(win)].filetype == "neo-tree"
+			end
+			vim.cmd("Neotree close")
+			assert(ok, "no neo-tree window")
+		end)
+	end
+
 	-- Every plugin loads without errors.
 	local failed = {}
 	for name, plugin in pairs(require("lazy.core.config").plugins) do

@@ -49,7 +49,7 @@ M.keys = {
 	{ "<leader>im", "<cmd>ClaudeCodeSelectModel<CR>",   desc = "Select model" },
 	{ "<leader>ib", "<cmd>ClaudeCodeAdd %<CR>",         desc = "Add current buffer" },
 	{ "<leader>is", "<cmd>ClaudeCodeSend<CR>", mode = "v", desc = "Send selection" },
-	{ "<leader>is", "<cmd>ClaudeCodeTreeAdd<CR>", ft = "NvimTree", desc = "Add file from tree" },
+	{ "<leader>is", "<cmd>ClaudeCodeTreeAdd<CR>", ft = { "NvimTree", "neo-tree" }, desc = "Add file from tree" },
 	{ "<leader>ia", "<cmd>ClaudeCodeDiffAccept<CR>",    desc = "Accept diff" },
 	{ "<leader>id", "<cmd>ClaudeCodeDiffDeny<CR>",      desc = "Deny diff" },
 }

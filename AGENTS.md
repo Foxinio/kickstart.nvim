@@ -75,8 +75,11 @@ Guidance for future coding agents working in this Neovim config.
 - LSP actions that open locations should have current-window, split, vertical split, Float, and tab variants when practical.
 - Preserve Float variants for definitions/references/implementations/type definitions/declarations.
 
-### nvim-tree
+### nvim-tree / neo-tree
 
+- Both are configured; `vim.g.file_explorer` in `init.lua` (`'nvim-tree'` or `'neo-tree'`) enables exactly one via `M.enabled`. Callers that reference the tree filetype should list both (`NvimTree`, `neo-tree`).
+- neo-tree opens files through `s1n7ax/nvim-window-picker` (`<CR>`/`w`, `<C-x>`, `<C-v>`).
+- In both, `<C-f>` opens the selected file in goto-preview float.
 - In nvim-tree, `<C-f>` opens the selected file in a goto-preview floating window (`goto-preview.lib.open_floating_win`), not float-command.
 
 ### AutoSession and Tabs

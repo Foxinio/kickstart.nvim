@@ -19,7 +19,7 @@ M.dependencies = {
 	{
 		'j-hui/fidget.nvim',
 		opts = {
-			notification = { window = { avoid = { "NvimTree" }, }, },
+			notification = { window = { avoid = { "NvimTree", "neo-tree" }, }, },
 		}
 	},
 

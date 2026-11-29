@@ -46,7 +46,7 @@ function M.live_grep_open_files(opts)
 	}, opts or {}))
 end
 
-function M.find_file_in_nvim_tree(opts)
+local function find_file_in_tree(cwd, reveal, opts)
 	opts = opts or {}
 
 	local picker_attach_mappings = opts.attach_mappings
@@ -54,7 +54,7 @@ function M.find_file_in_nvim_tree(opts)
 		winblend = 10,
 		previewer = false,
 		prompt_title = 'Select File',
-		cwd = require('nvim-tree.core').get_cwd(),
+		cwd = cwd,
 	}, opts)
 	picker_opts.attach_mappings = function(prompt_bufnr, map)
 		local function select_file()
@@ -66,11 +66,7 @@ function M.find_file_in_nvim_tree(opts)
 				return
 			end
 
-			require('nvim-tree.api').tree.find_file({
-				open = true,
-				focus = true,
-				buf = path,
-			})
+			reveal(path)
 		end
 
 		map('i', '<CR>', select_file)
@@ -84,6 +80,21 @@ function M.find_file_in_nvim_tree(opts)
 	end
 
 	require('telescope.builtin').find_files(require('telescope.themes').get_dropdown(picker_opts))
+end
+
+function M.find_file_in_nvim_tree(opts)
+	find_file_in_tree(require('nvim-tree.core').get_cwd(), function(path)
+		require('nvim-tree.api').tree.find_file({
+			open = true,
+			focus = true,
+			buf = path,
+		})
+	end, opts)
+end
+
+function M.find_file_in_neo_tree(opts)
+	local neo_tree = require('plugin-utils.neo-tree')
+	find_file_in_tree(neo_tree.get_cwd(), neo_tree.reveal, opts)
 end
 
 return M

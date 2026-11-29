@@ -38,7 +38,7 @@ M.config = function(_, opts)
 	require('mini.surround').setup(opts)
 	vim.g.minisurround_disable = false
 	vim.api.nvim_create_autocmd("FileType", {
-		pattern = "NvimTree",
+		pattern = { "NvimTree", "neo-tree" },
 		callback = function()
 			vim.b.minisurround_disable = true
 	end,

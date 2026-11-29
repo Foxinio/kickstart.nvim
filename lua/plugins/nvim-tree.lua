@@ -2,6 +2,7 @@ local M = {
 	'nvim-tree/nvim-tree.lua',
 }
 
+M.enabled = vim.g.file_explorer == 'nvim-tree'
 M.lazy = false
 
 M.init = function()
