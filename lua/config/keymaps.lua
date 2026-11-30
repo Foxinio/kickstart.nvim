@@ -82,7 +82,7 @@ vim.keymap.set('n', '<M-Right>', '<C-i>', { desc = "Go forward in history", sile
 vim.keymap.set('n', '<S-Y>', 'v$hy', { desc = "Yank to end of line" })
 
 --  Searching
-vim.keymap.set('v', '/', 'y/\\<<C-R>"\\><CR>', { silent = true })
+vim.keymap.set('v', '/', 'y/\\<<C-R>"\\><CR>', { silent = true, remap = true })
 -- vim.keymap.set('n', '<ESC>', ':let @/=""<cr>', { desc = "Clear search", silent = true })
 vim.keymap.set('n', '<C-l>', "<Cmd>nohlsearch|diffupdate|normal! <C-L><CR>", { desc = "Clear search", silent = true })
 

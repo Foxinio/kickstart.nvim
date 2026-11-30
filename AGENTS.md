@@ -15,7 +15,8 @@ Guidance for future coding agents working in this Neovim config.
 - Lua modules should use `local M = {}` near the top and `return M` at the end.
 - Plugin spec files should stay mostly declarative; move larger callback/config behavior into plugin specific helper modules.
 - Validate changed Lua with `luac -p <files>`.
-- After plugin or integration changes, run `scripts/check/run` (see README "Checking plugin updates"); add a check to `scripts/check/spec.lua` for new cross-plugin integrations.
+- When fixing a user-reported regression, add a regression test that reproduces it and verifies the fix.
+- After plugin or integration changes, run `NVIM=nvim scripts/check/run` (see README "Checking plugin updates"); add a check to `scripts/check/spec.lua` for new cross-plugin integrations. Set `NVIM` explicitly because inside Neovim it can point to an RPC socket rather than the executable. The script needs writable temporary files, so request escalation in a read-only sandbox.
 - `nvim --headless -u init.lua +q` may fail on older local Neovim/plugin-version mismatches; do not treat that alone as a regression.
 
 ## Repo Layout

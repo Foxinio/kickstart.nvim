@@ -101,6 +101,7 @@ local ok, err = xpcall(function()
 	end)
 
 	check("Fugitive summary mapping and commit signoff", function()
+		assert(require("window-picker").pick_window, "window-picker has no pick_window")
 		vim.cmd.normal({ (vim.g.mapleader or "\\") .. "hh", bang = false })
 		assert(vim.bo.filetype == "fugitive", "<leader>hh did not open the summary")
 		local args = require("nvim-fugitive.config").get().args.commit

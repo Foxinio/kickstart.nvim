@@ -185,6 +185,14 @@ function M.run()
 			keys('<CR>')
 			lua([[local state = require('cash').state
 				assert(state.cashRegisters[state.currentIndex].pattern == vim.fn.getreg('/'), 'Cash missed completed search')]])
+			local visual_search = vim.fn.maparg('/', 'x', false, true)
+			lua([[local mapping = ...
+				vim.keymap.set('v', '/', mapping.rhs, { remap = mapping.noremap == 0, silent = true })
+				vim.api.nvim_win_set_cursor(0, { 1, 0 })]], { visual_search })
+			keys('viw/')
+			lua([[local state = require('cash').state
+				assert(vim.fn.getreg('/') == '\\<alpha\\>', 'visual search pattern changed')
+				assert(state.cashRegisters[state.currentIndex].pattern == vim.fn.getreg('/'), 'Cash missed visual search')]])
 			-- The command-line variant must not change file-buffer completion settings.
 			keys('oal')
 			lua([[require('blink.cmp').show()]])
