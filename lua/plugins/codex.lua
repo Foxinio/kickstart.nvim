@@ -1,7 +1,7 @@
 local M = {
   'kkrampis/codex.nvim',
 }
-M.enabled = false
+-- M.enabled = false
 M.lazy = true
 M.cmd = { 'Codex', 'CodexToggle' } -- Optional: Load only on command execution
 M.keys = {

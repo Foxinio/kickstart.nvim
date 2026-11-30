@@ -185,6 +185,56 @@ local ok, err = xpcall(function()
 		end
 	end)
 
+	check("neo-tree navigation mappings", function()
+		local spec = require("plugins.neo-tree")
+		if not lazy_plugin("neo-tree.nvim") then
+			load("nui.nvim")
+			load("plenary.nvim")
+			vim.opt.rtp:append(require("lazy.core.config").options.root .. "/neo-tree.nvim")
+			require("neo-tree").setup(spec.opts)
+		else
+			load("neo-tree.nvim")
+		end
+		local root = vim.fn.tempname()
+		vim.fn.mkdir(root .. "/parent/child", "p")
+		vim.fn.writefile({}, root .. "/parent/file")
+		local cwd = vim.fn.getcwd()
+		local ok, err = xpcall(function()
+			require("neo-tree.command").execute({ source = "filesystem", dir = root })
+			local state = require("neo-tree.sources.manager").get_state("filesystem")
+			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
+			local mappings = state.window.mappings
+			assert(mappings["<space>"] == "none", "Space must remain unbound")
+			assert(mappings["<Tab>"] == "toggle_node", "Tab must toggle nodes")
+			assert(mappings["<bs>"] == "close_node", "Backspace must close nodes")
+			assert(mappings.f == "fuzzy_finder" and mappings["/"] == "filter_on_submit", "f and / must be swapped")
+			assert(mappings["."] == "set_root", ". must set cwd")
+			for _, map in ipairs(api.nvim_buf_get_keymap(state.bufnr, "n")) do
+				assert(map.lhs ~= " ", "Space has a buffer mapping")
+			end
+			local commands = require("neo-tree.sources.filesystem.commands")
+			local renderer = require("neo-tree.ui.renderer")
+			local parent = root .. "/parent"
+			for _, target in ipairs({ parent, parent .. "/file", parent .. "/child" }) do
+				renderer.focus_node(state, parent)
+				if not state.tree:get_node(parent):is_expanded() then
+					commands.toggle_node(state)
+				end
+				assert(vim.wait(2000, function() return state.tree:get_node(target) ~= nil end), "missing fixture node")
+				renderer.focus_node(state, target)
+				commands.close_node(state)
+				assert(not state.tree:get_node(parent):is_expanded(), "Backspace did not fold directory for " .. target)
+				assert(state.tree:get_node():get_id() == parent, "cursor did not move to folded directory")
+			end
+			commands.set_root(state)
+			assert(vim.fn.getcwd() == parent, ". did not set cwd to the selected directory")
+		end, debug.traceback)
+		require("neo-tree.command").execute({ action = "close", source = "filesystem" })
+		vim.fn.chdir(cwd)
+		vim.fn.delete(root, "rf")
+		assert(ok, err)
+	end)
+
 	if vim.g.file_explorer == "neo-tree" then
 		check("neo-tree opens with window picker", function()
 			assert(require("window-picker").pick_window, "window-picker has no pick_window")

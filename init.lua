@@ -2,7 +2,7 @@ vim.g.mapleader = '\\'
 vim.g.maplocalleader = ' '
 
 -- File explorer: 'nvim-tree' or 'neo-tree'
-vim.g.file_explorer = 'neo-tree'
+vim.g.file_explorer = 'nvim-tree'
 
 vim.opt.spell = false
 vim.cmd([[

@@ -64,6 +64,8 @@ M.opts = {
 	window = {
 		width = 30,
 		mappings = {
+			['<space>'] = 'none',
+			['<Tab>'] = 'toggle_node',
 			['<CR>'] = 'open_with_window_picker',
 			['w'] = 'open_with_window_picker',
 			['<C-x>'] = 'split_with_window_picker',
@@ -76,6 +78,13 @@ M.opts = {
 		},
 	},
 	filesystem = {
+		window = {
+			mappings = {
+				['<bs>'] = 'close_node',
+				['f'] = 'fuzzy_finder',
+				['/'] = 'filter_on_submit',
+			},
+		},
 		bind_to_cwd = true,
 		cwd_target = { sidebar = 'global', current = 'global' },
 		group_empty_dirs = true,
