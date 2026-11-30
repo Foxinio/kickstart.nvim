@@ -206,14 +206,26 @@ local ok, err = xpcall(function()
 			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
 			local mappings = state.window.mappings
 			assert(mappings["<space>"] == "none", "Space must remain unbound")
-			assert(mappings["<Tab>"] == "toggle_node", "Tab must toggle nodes")
+			assert(mappings["<Tab>"][1] == "preview" and mappings["<Tab>"].config.use_float == false, "Tab must preview in an editing window")
 			assert(mappings["<bs>"] == "close_node", "Backspace must close nodes")
-			assert(mappings.f == "fuzzy_finder" and mappings["/"] == "filter_on_submit", "f and / must be swapped")
+			assert(mappings.f[1] == "filter_as_you_type" and mappings.f.config.keep_filter_on_submit, "f must retain live search")
+			assert(mappings.F == "clear_filter", "F must clear search")
+			assert(mappings["/"] == "none", "/ must use Neovim search")
 			assert(mappings["."] == "set_root", ". must set cwd")
+			assert(mappings["<C-x>"] == "split_with_window_picker", "filesystem defaults overrode Ctrl-X")
+			assert(mappings.o == "open_with_window_picker" and mappings.oc == "none", "o must open without order-key conflicts")
+			assert(mappings.D == "trash" and mappings.c == "copy_to_clipboard", "filesystem defaults overrode file actions")
+			assert(mappings.y == "none" and mappings.s == "none" and mappings.S == "none" and mappings.H == "none", "unsupported actions must not run unrelated defaults")
+			assert(mappings.z == "close_all_nodes" and mappings.R == "refresh", "<any> actions must keep native keys")
 			for _, map in ipairs(api.nvim_buf_get_keymap(state.bufnr, "n")) do
 				assert(map.lhs ~= " ", "Space has a buffer mapping")
+				assert(map.lhs ~= "/", "/ must not have a tree-local mapping")
 			end
 			local commands = require("neo-tree.sources.filesystem.commands")
+			for key, mapping in pairs(mappings) do
+				local command = type(mapping) == "table" and mapping[1] or mapping
+				assert(command == "none" or type(command) == "function" or type(commands[command]) == "function", "unknown command on " .. key)
+			end
 			local renderer = require("neo-tree.ui.renderer")
 			local parent = root .. "/parent"
 			for _, target in ipairs({ parent, parent .. "/file", parent .. "/child" }) do
@@ -229,6 +241,16 @@ local ok, err = xpcall(function()
 			end
 			commands.set_root(state)
 			assert(vim.fn.getcwd() == parent, ". did not set cwd to the selected directory")
+			assert(vim.wait(2000, function() return state.tree:get_node(parent .. "/file") ~= nil end), "missing file after root change")
+			renderer.focus_node(state, parent .. "/file")
+			commands.copy_to_clipboard(state)
+			assert(state.clipboard[parent .. "/file"].action == "copy", "c did not queue a copy")
+			commands.clear_clipboard(state)
+			local tree_win = api.nvim_get_current_win()
+			state.config = mappings["<Tab>"].config
+			commands.preview(state)
+			assert(api.nvim_get_current_win() == tree_win, "Tab preview stole focus")
+			commands.cancel(state)
 		end, debug.traceback)
 		require("neo-tree.command").execute({ action = "close", source = "filesystem" })
 		vim.fn.chdir(cwd)

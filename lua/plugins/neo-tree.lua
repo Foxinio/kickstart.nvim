@@ -65,13 +65,18 @@ M.opts = {
 		width = 30,
 		mappings = {
 			['<space>'] = 'none',
-			['<Tab>'] = 'toggle_node',
+			-- Built-in split preview has no picker or nvim-tree buffer-lifetime guarantee.
+			['<Tab>'] = { 'preview', config = { use_float = false } },
 			['<CR>'] = 'open_with_window_picker',
+			['<2-LeftMouse>'] = 'open_with_window_picker',
 			['w'] = 'open_with_window_picker',
 			['<C-x>'] = 'split_with_window_picker',
 			['<C-v>'] = 'vsplit_with_window_picker',
 			['<C-t>'] = 'open_tabnew',
-			['P'] = { 'toggle_preview', config = { use_float = true } },
+			['P'] = { 'toggle_preview', config = { use_float = true, use_snacks_image = false, use_image_nvim = false } },
+			['<Esc>'] = 'cancel',
+			['<C-k>'] = 'show_file_details',
+			['g?'] = 'show_help',
 			['<C-f>'] = function(state)
 				require('plugin-utils.neo-tree').open_in_float(state)
 			end,
@@ -81,8 +86,45 @@ M.opts = {
 		window = {
 			mappings = {
 				['<bs>'] = 'close_node',
-				['f'] = 'fuzzy_finder',
-				['/'] = 'filter_on_submit',
+				['-'] = 'navigate_up',
+				['.'] = 'set_root',
+				['<2-RightMouse>'] = 'set_root',
+				['o'] = 'open_with_window_picker',
+				-- Git navigation reveals files recursively, rather than only visible status nodes.
+				['[c'] = 'prev_git_modified',
+				[']c'] = 'next_git_modified',
+				-- <any>: keep native z (collapse all) and R (refresh).
+				-- expand_all_nodes has no native binding; leave expansion unbound.
+				-- <any>: select/bulk actions are not nvim-tree bookmarks; Tab is preview.
+
+				['e'] = 'rename_basename',
+				['c'] = 'copy_to_clipboard',
+				['x'] = 'cut_to_clipboard',
+				['p'] = 'paste_from_clipboard',
+				['d'] = 'delete',
+				['<Del>'] = 'delete',
+				['D'] = 'trash',
+				-- No built-in text-copy commands; do not let y queue filesystem copies.
+				['y'] = 'none',
+				-- ['Y']: copy relative path; <any>: copy absolute path (no built-ins).
+				-- <any>: full-path rename (no built-in rename prompt with this form).
+				['<C-r>'] = 'none', -- Parent-path rename is not clear_clipboard.
+				-- ['gp']: paste only cut items (paste_from_clipboard handles mixed marks).
+
+				-- Built-in live search scans recursively; it is not nvim-tree's loaded-node regex filter.
+				['f'] = { 'filter_as_you_type', config = { keep_filter_on_submit = true } },
+				['F'] = 'clear_filter',
+				['/'] = 'none', -- Use Neovim search/highlighting in the displayed tree.
+				['<C-x>'] = 'split_with_window_picker',
+				['S'] = 'none', -- Search-and-reveal has no exact built-in; S must not split.
+				['s'] = 'none', -- System application opening has no built-in; s must not split.
+				['H'] = 'none', -- Independent dotfile toggle is not toggle_hidden.
+				-- ['I']: independent Git-ignore toggle (no built-in).
+				-- ['B']: filter to listed buffers; [e]/]e: diagnostic navigation (no built-ins).
+				-- <any>: Git-clean, bookmark-only and custom-rule filter toggles (no built-ins).
+				-- Native oc/od/og/om/on/os/ot conflict with o opening files.
+				['oc'] = 'none', ['od'] = 'none', ['og'] = 'none',
+				['om'] = 'none', ['on'] = 'none', ['os'] = 'none', ['ot'] = 'none',
 			},
 		},
 		bind_to_cwd = true,
