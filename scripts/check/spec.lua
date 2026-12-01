@@ -100,6 +100,19 @@ local ok, err = xpcall(function()
 		assert(clangd and clangd.init_options.fallbackFlags[1] == "--std=c++23", "clangd init_options")
 	end)
 
+	check("window-picker config is independent of explorer", function()
+		local plugin = assert(lazy_plugin("nvim-window-picker"), "window-picker missing")
+		local opts = require("lazy.core.plugin").values(plugin, "opts", false)
+		assert(opts.hint == "floating-big-letter", "picker hint not configured")
+		assert(opts.filter_rules.autoselect_one == true, "picker must autoselect one editing window")
+		for _, ft in ipairs({ "NvimTree", "neo-tree" }) do
+			assert(vim.tbl_contains(opts.filter_rules.bo.filetype, ft), "picker must exclude " .. ft)
+		end
+		for _, name in ipairs({ "neo-tree", "nvim-fugitive" }) do
+			assert(vim.tbl_contains(require("plugins." .. name).dependencies, "s1n7ax/nvim-window-picker"), "missing picker dependency in " .. name)
+		end
+	end)
+
 	check("Fugitive summary mapping and commit signoff", function()
 		assert(require("window-picker").pick_window, "window-picker has no pick_window")
 		vim.cmd.normal({ (vim.g.mapleader or "\\") .. "hh", bang = false })
@@ -206,7 +219,7 @@ local ok, err = xpcall(function()
 			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
 			local mappings = state.window.mappings
 			assert(mappings["<space>"] == "none", "Space must remain unbound")
-			assert(mappings["<Tab>"][1] == "preview" and mappings["<Tab>"].config.use_float == false, "Tab must preview in an editing window")
+			assert(type(mappings["<Tab>"][1]) == "function" and mappings["<Tab>"].config.use_float == false, "Tab must preview with the picker")
 			assert(mappings["<bs>"] == "close_node", "Backspace must close nodes")
 			assert(mappings.f[1] == "filter_as_you_type" and mappings.f.config.keep_filter_on_submit, "f must retain live search")
 			assert(mappings.F == "clear_filter", "F must clear search")
@@ -247,14 +260,45 @@ local ok, err = xpcall(function()
 			assert(state.clipboard[parent .. "/file"].action == "copy", "c did not queue a copy")
 			commands.clear_clipboard(state)
 			local tree_win = api.nvim_get_current_win()
-			state.config = mappings["<Tab>"].config
-			commands.preview(state)
-			assert(api.nvim_get_current_win() == tree_win, "Tab preview stole focus")
+			local picker = require("window-picker")
+			local pick_window = picker.pick_window
+			local calls = 0
+			vim.cmd("wincmd p")
+			vim.cmd("vsplit")
+			local target = api.nvim_get_current_win()
+			local original_buf = api.nvim_win_get_buf(target)
+			api.nvim_set_current_win(tree_win)
+			picker.pick_window = function()
+				calls = calls + 1
+				return target
+			end
+			local passed, failure = xpcall(function()
+				state.resolved_mappings["<Tab>"].handler()
+				assert(calls == 1, "Tab bypassed picker")
+				assert(api.nvim_buf_get_name(api.nvim_win_get_buf(target)) == parent .. "/file", "preview ignored picked window")
+				assert(api.nvim_get_current_win() == tree_win, "Tab preview stole focus")
+				commands.cancel(state)
+				assert(api.nvim_win_get_buf(target) == original_buf, "cancel did not restore preview")
+				for _, key in ipairs({ "<C-x>", "<C-v>" }) do
+					state.resolved_mappings[key].handler()
+					assert(api.nvim_buf_get_name(0) == parent .. "/file", "split did not open selected file")
+					assert(api.nvim_get_current_win() ~= target, "split replaced picked window")
+					vim.cmd("close")
+					api.nvim_set_current_win(tree_win)
+				end
+				assert(calls == 3, "split mapping bypassed picker")
+				picker.pick_window = function() return nil end
+				state.resolved_mappings["<Tab>"].handler()
+				assert(api.nvim_win_get_buf(target) == original_buf, "cancelled picker changed buffer")
+			end, debug.traceback)
+			picker.pick_window = pick_window
 			commands.cancel(state)
+			api.nvim_win_close(target, true)
+			assert(passed, failure)
 		end, debug.traceback)
 		require("neo-tree.command").execute({ action = "close", source = "filesystem" })
 		vim.fn.chdir(cwd)
-		vim.fn.delete(root, "rf")
+		-- Neovim removes tempname() fixtures on exit, after queued tree refreshes.
 		assert(ok, err)
 	end)
 

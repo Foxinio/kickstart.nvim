@@ -39,6 +39,24 @@ function M.open_in_float(state)
 	end
 end
 
+function M.preview_with_window_picker(state)
+	local win = require('window-picker').pick_window()
+	if not win then
+		return
+	end
+	local preview = require('neo-tree.sources.common.preview')
+	preview.hide()
+	-- Native preview has no target option; override its resolver only during creation.
+	local utils = require('neo-tree.utils')
+	local resolve = utils.get_appropriate_window
+	utils.get_appropriate_window = function() return win, false end
+	local ok, err = pcall(preview.show, state)
+	utils.get_appropriate_window = resolve
+	if not ok then
+		error(err)
+	end
+end
+
 function M.resize(width)
 	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
 		if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == 'neo-tree' then

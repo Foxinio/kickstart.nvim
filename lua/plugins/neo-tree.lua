@@ -19,21 +19,7 @@ M.dependencies = {
 	'nvim-lua/plenary.nvim',
 	'MunifTanjim/nui.nvim',
 	'nvim-tree/nvim-web-devicons',
-	{
-		's1n7ax/nvim-window-picker',
-		version = '2.*',
-		opts = {
-			hint = 'floating-big-letter',
-			filter_rules = {
-				autoselect_one = true,
-				include_current_win = false,
-				bo = {
-					filetype = { 'neo-tree', 'neo-tree-popup', 'notify', 'OverseerList', 'qf', 'trouble' },
-					buftype = { 'terminal', 'quickfix' },
-				},
-			},
-		},
-	},
+	's1n7ax/nvim-window-picker',
 }
 
 M.keys = {
@@ -65,8 +51,9 @@ M.opts = {
 		width = 30,
 		mappings = {
 			['<space>'] = 'none',
-			-- Built-in split preview has no picker or nvim-tree buffer-lifetime guarantee.
-			['<Tab>'] = { 'preview', config = { use_float = false } },
+			['<Tab>'] = { function(state)
+				require('plugin-utils.neo-tree').preview_with_window_picker(state)
+			end, config = { use_float = false } },
 			['<CR>'] = 'open_with_window_picker',
 			['<2-LeftMouse>'] = 'open_with_window_picker',
 			['w'] = 'open_with_window_picker',
