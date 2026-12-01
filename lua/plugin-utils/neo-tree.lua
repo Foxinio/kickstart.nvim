@@ -40,6 +40,14 @@ function M.open_in_float(state)
 end
 
 function M.preview_with_window_picker(state)
+	local node = state.tree:get_node()
+	if not node then
+		return
+	end
+	if node.type == 'directory' then
+		state.commands.toggle_node(state)
+		return
+	end
 	local win = require('window-picker').pick_window()
 	if not win then
 		return

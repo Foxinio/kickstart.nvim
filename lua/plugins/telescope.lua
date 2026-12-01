@@ -46,6 +46,7 @@ M.keys = {
 		})
 	end, desc = '[S]earch All [F]iles' },
 	{ '<leader>sh', function() require('telescope.builtin').help_tags() end, desc = '[S]earch [H]elp' },
+	-- TODO: Fix slow word search in large projects under GUI Neovim; initial results require cursor movement.
 	{ '<leader>sw', function() require('telescope.builtin').grep_string() end, desc = '[S]earch current [W]ord' },
 	{ '<leader>sa', function() require('telescope').extensions.editable.ast_grep() end, desc = '[S]earch [A]st grep with editable rg flags' },
 	{ '<leader>sg', function() require('telescope').extensions.editable.live_grep() end, desc = '[S]earch [G]rep with editable rg flags' },

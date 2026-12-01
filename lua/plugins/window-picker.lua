@@ -5,6 +5,7 @@ M.lazy = true
 
 M.opts = {
 	hint = 'floating-big-letter',
+	show_prompt = false,
 	filter_rules = {
 		autoselect_one = true,
 		include_current_win = false,
