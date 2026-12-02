@@ -1,5 +1,28 @@
 local M = {}
 
+function M.regex_find_args(_, _, _, args)
+	local state = require('neo-tree.sources.manager').get_state('filesystem')
+	local pattern = state.search_pattern
+	local prefix = pattern:sub(1, 1) == '^' and '' or '[^/]*'
+	local escapes = pattern:match('(\\*)%$$')
+	local anchored_end = escapes and #escapes % 2 == 0
+	local suffix = anchored_end and '' or '[^/]*'
+	pattern = pattern:gsub('^%^', '')
+	if anchored_end then
+		pattern = pattern:sub(1, -2)
+	end
+	for i, arg in ipairs(args) do
+		if arg == '-iname' then
+			args[i] = '-iregex'
+			args[i + 1] = '.*/' .. prefix .. '(' .. pattern .. ')' .. suffix
+			break
+		end
+	end
+	table.insert(args, 2, '-regextype')
+	table.insert(args, 3, 'posix-extended')
+	return args
+end
+
 function M.find_current_file()
 	local bufnr = vim.api.nvim_get_current_buf()
 	local file = vim.api.nvim_buf_get_name(bufnr)
@@ -48,25 +71,21 @@ function M.preview_with_window_picker(state)
 		state.commands.toggle_node(state)
 		return
 	end
+	-- Open for real (no revertible preview), keeping focus in the tree.
 	local win = require('window-picker').pick_window()
-	if not win then
-		return
-	end
-	local preview = require('neo-tree.sources.common.preview')
-	preview.hide()
-	-- Native preview has no target option; override its resolver only during creation.
-	local utils = require('neo-tree.utils')
-	local resolve = utils.get_appropriate_window
-	utils.get_appropriate_window = function() return win, false end
-	local ok, err = pcall(preview.show, state)
-	utils.get_appropriate_window = resolve
-	if not ok then
-		error(err)
+	if win then
+		vim.api.nvim_win_call(win, function() vim.cmd.edit(vim.fn.fnameescape(node.path)) end)
 	end
 end
 
+-- Width is per-tab state in neo-tree; apply it to the defaults (new tabs),
+-- every existing tab state, and every open neo-tree window.
 function M.resize(width)
-	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+	require('neo-tree.setup').config.filesystem.window.width = width
+	require('neo-tree.sources.manager')._for_each_state('filesystem', function(state)
+		state.window.width = width
+	end)
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
 		if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == 'neo-tree' then
 			vim.api.nvim_win_set_width(win, width)
 		end

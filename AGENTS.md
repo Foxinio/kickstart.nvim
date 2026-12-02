@@ -11,6 +11,7 @@ Guidance for future coding agents working in this Neovim config.
 - Use `apply_patch` for manual edits.
 - Keep Lua modules boring: return a table
 - Keep behavior in helper modules
+- Pass functions directly instead of eta-expanding them (e.g. use `require('module').callback`, not `function(...) return require('module').callback(...) end`), unless a wrapper is needed to defer loading for load-order reasons.
 - Keep plugin specs mostly declarative - module defined at the top of the file, and filled throughout it.
 - Lua modules should use `local M = {}` near the top and `return M` at the end.
 - Plugin spec files should stay mostly declarative; move larger callback/config behavior into plugin specific helper modules.

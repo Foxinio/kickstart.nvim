@@ -69,6 +69,9 @@ vim.keymap.set('i', '<C-Right>', '<C-o>e<Right>')
 
 vim.keymap.set('c', '<M-BS>', '<C-W>', { desc = "Delete previous word" })
 
+-- Disable the command-line history window (built-in q:)
+vim.keymap.set('n', 'q:', '<Nop>')
+
 vim.api.nvim_create_autocmd("CmdwinEnter", {
 	callback = function()
 		vim.keymap.set('i', '<M-BS>', '<C-W>', { buffer = true, desc = "Delete previous word" })

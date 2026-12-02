@@ -22,10 +22,9 @@ M.opts = {
 			width = 0.8,
 			height = 0.8,
 			border = "rounded",
-			keys = {
-				term_normal = false,
-				claude_hide = { "<C-q>", function(self) self:hide() end, mode = "t", desc = "Hide Claude" },
-			},
+			backdrop = false,
+			-- keys come from snacks.lua's terminal defaults (term_hide = <C-q>);
+			-- redefining <C-q> here triggers Snacks' duplicate-mapping warning.
 		},
 	},
 	diff_opts = {
@@ -36,6 +35,9 @@ M.opts = {
 
 M.config = function(_, opts)
 	require("claudecode").setup(opts)
+	vim.api.nvim_create_autocmd("TabLeave", {
+		callback = require("plugin-utils.claude-code").close_hidden_float,
+	})
 	require("which-key").add({
 		{ "<leader>i", group = "A[I] / Claude" },
 	})

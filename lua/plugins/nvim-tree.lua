@@ -6,8 +6,8 @@ M.enabled = vim.g.file_explorer == 'nvim-tree'
 M.lazy = false
 
 M.init = function()
-	vim.api.nvim_create_user_command("NvimTreeExtraSize", "NvimTreeResize 50", {})
-	vim.api.nvim_create_user_command("NvimTreeXExtraSize", "NvimTreeResize 70", {})
+	vim.api.nvim_create_user_command("TreeExtraSize", "NvimTreeResize 50", {})
+	vim.api.nvim_create_user_command("TreeXExtraSize", "NvimTreeResize 70", {})
 end
 
 M.dependencies = {

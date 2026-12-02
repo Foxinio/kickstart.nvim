@@ -7,10 +7,10 @@ M.enabled = vim.g.file_explorer == 'neo-tree'
 M.lazy = false
 
 M.init = function()
-	vim.api.nvim_create_user_command("NeotreeExtraSize", function()
+	vim.api.nvim_create_user_command("TreeExtraSize", function()
 		require('plugin-utils.neo-tree').resize(50)
 	end, {})
-	vim.api.nvim_create_user_command("NeotreeXExtraSize", function()
+	vim.api.nvim_create_user_command("TreeXExtraSize", function()
 		require('plugin-utils.neo-tree').resize(70)
 	end, {})
 end
@@ -46,6 +46,11 @@ M.keys = {
 M.opts = {
 	default_component_configs = {
 		indent = { with_expanders = false },
+		file_size = { enabled = false },
+		type = { enabled = false },
+		last_modified = { enabled = false },
+		created = { enabled = false },
+		symlink_target = { enabled = false },
 	},
 	window = {
 		width = 30,
@@ -53,15 +58,16 @@ M.opts = {
 			['<space>'] = 'none',
 			['<Tab>'] = { function(state)
 				require('plugin-utils.neo-tree').preview_with_window_picker(state)
-			end, config = { use_float = false } },
-			['<CR>'] = 'open_with_window_picker',
+			end },
+			-- Match neo-tree's lowercase default keys, otherwise both mappings survive.
+			['<cr>'] = 'open_with_window_picker',
 			['<2-LeftMouse>'] = 'open_with_window_picker',
 			['w'] = 'open_with_window_picker',
 			['<C-x>'] = 'split_with_window_picker',
 			['<C-v>'] = 'vsplit_with_window_picker',
 			['<C-t>'] = 'open_tabnew',
 			['P'] = { 'toggle_preview', config = { use_float = true, use_snacks_image = false, use_image_nvim = false } },
-			['<Esc>'] = 'cancel',
+			['<esc>'] = 'cancel',
 			['<C-k>'] = 'show_file_details',
 			['g?'] = 'show_help',
 			['<C-f>'] = function(state)
@@ -98,7 +104,7 @@ M.opts = {
 				['<C-r>'] = 'none', -- Parent-path rename is not clear_clipboard.
 				-- ['gp']: paste only cut items (paste_from_clipboard handles mixed marks).
 
-				-- Built-in live search scans recursively; it is not nvim-tree's loaded-node regex filter.
+				-- Live filename regex search scans recursively.
 				['f'] = { 'filter_as_you_type', config = { keep_filter_on_submit = true } },
 				['F'] = 'clear_filter',
 				['/'] = 'none', -- Use Neovim search/highlighting in the displayed tree.
@@ -115,6 +121,8 @@ M.opts = {
 			},
 		},
 		bind_to_cwd = true,
+		find_command = 'find',
+		find_args = require('plugin-utils.neo-tree').regex_find_args,
 		cwd_target = { sidebar = 'global', current = 'global' },
 		group_empty_dirs = true,
 		use_libuv_file_watcher = true,

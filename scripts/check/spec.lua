@@ -135,6 +135,64 @@ local ok, err = xpcall(function()
 		assert(floating, "no float opened")
 	end)
 
+	check("Claude terminal has no duplicate Snacks keys", function()
+		local opts = require("lazy.core.plugin").values(lazy_plugin("claudecode.nvim"), "opts", false)
+		local notify, warnings = vim.notify, {}
+		vim.notify = function(msg, ...)
+			if tostring(msg):match("Duplicate key mapping") then
+				warnings[#warnings + 1] = (tostring(msg):gsub("\n.*", ""))
+			end
+			return notify(msg, ...)
+		end
+		local ok, term = pcall(Snacks.terminal.open, { "true" }, { win = opts.terminal.snacks_win_opts })
+		vim.notify = notify
+		assert(ok, term)
+		vim.fn.jobwait({ vim.b[term.buf].terminal_job_id }, 2000)
+		term:close()
+		assert(#warnings == 0, table.concat(warnings, "; "))
+	end)
+
+	check("Claude float reopens in the current tab without backdrop", function()
+		load("claudecode.nvim")
+		local opts = require("lazy.core.plugin").values(lazy_plugin("claudecode.nvim"), "opts", false)
+		assert(opts.terminal.snacks_win_opts.backdrop == false, "Claude float must not dim the background")
+		local terminal = require("claudecode.terminal")
+		terminal.setup(opts.terminal, "sh")
+		local first_tab = api.nvim_get_current_tabpage()
+		local ok, err = xpcall(function()
+			terminal.simple_toggle()
+			local buf = assert(terminal.get_active_terminal_bufnr(), "Claude terminal did not open")
+			terminal.simple_toggle()
+			vim.cmd("tabnew")
+			local second_tab = api.nvim_get_current_tabpage()
+			terminal.simple_toggle()
+			assert(api.nvim_get_current_tabpage() == second_tab, "toggling Claude switched tabs")
+			local wins = vim.tbl_filter(function(win)
+				return not api.nvim_win_get_config(win).hide
+			end, vim.fn.win_findbuf(buf))
+			assert(#wins == 1 and api.nvim_win_get_tabpage(wins[1]) == second_tab, "Claude float opened in another tab")
+			assert(terminal.get_active_terminal_bufnr() == buf, "Claude terminal restarted")
+		end, debug.traceback)
+		local buf = terminal.get_active_terminal_bufnr()
+		api.nvim_set_current_tabpage(first_tab)
+		vim.cmd("silent! tabonly!")
+		if buf then
+			local notify = vim.notify
+			vim.notify = function() end
+			pcall(vim.fn.jobstop, vim.b[buf].terminal_job_id)
+			vim.fn.jobwait({ vim.b[buf].terminal_job_id }, 2000)
+			vim.wait(100)
+			vim.notify = notify
+			pcall(api.nvim_buf_delete, buf, { force = true })
+		end
+		terminal.setup(opts.terminal, opts.terminal_cmd)
+		assert(ok, err)
+	end)
+
+	check("q: command-line window is disabled", function()
+		assert(vim.fn.maparg("q:", "n"):lower() == "<nop>", "q: is not mapped to <Nop>")
+	end)
+
 	check("Overseer colours task output", function()
 		load("overseer.nvim")
 		local components = require("overseer.component")
@@ -217,10 +275,46 @@ local ok, err = xpcall(function()
 		local ok, err = xpcall(function()
 			require("neo-tree.command").execute({ source = "filesystem", dir = root })
 			local state = require("neo-tree.sources.manager").get_state("filesystem")
+			vim.fn.writefile({}, root .. "/parent/file.bak")
+			for _, case in ipairs({
+				{ "file$", 1 }, { "^file$", 1 }, { "file", 2 },
+				{ "^file.*", 2 }, { "^file\\.bak$", 1 }, { "^missing$", 0 },
+			}) do
+				state.search_pattern = case[1]
+				local args = state.find_args("find", root, "unused", { root, "-iname", "unused", "-print" })
+				local result = vim.fn.systemlist(vim.list_extend({ state.find_command }, args))
+				assert(vim.v.shell_error == 0 and #result == case[2], "regex filter failed: " .. case[1])
+			end
+			state.search_pattern = nil
+			local original_width = state.window.width
+			for _, width in ipairs({ 50, 70 }) do
+				require("plugin-utils.neo-tree").resize(width)
+				require("neo-tree.command").execute({ action = "toggle", source = "filesystem" })
+				require("neo-tree.command").execute({ action = "toggle", source = "filesystem", dir = root })
+				assert(vim.wait(2000, function()
+					return api.nvim_win_is_valid(state.winid) and api.nvim_win_get_width(state.winid) == width
+				end), "neo-tree lost preferred width after toggle: " .. width)
+			end
+			vim.cmd("tabnew")
+			require("neo-tree.command").execute({ source = "filesystem", dir = root })
+			local tab_state = require("neo-tree.sources.manager").get_state("filesystem")
+			local tab_width = vim.wait(2000, function()
+				return tab_state.winid and api.nvim_win_is_valid(tab_state.winid) and api.nvim_win_get_width(tab_state.winid) == 70
+			end)
+			vim.cmd("tabclose!")
+			assert(tab_width, "neo-tree width did not carry over to a new tab")
+			require("plugin-utils.neo-tree").resize(original_width)
 			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
 			local mappings = state.window.mappings
+			local keys = {}
+			for lhs in pairs(mappings) do
+				local key = vim.fn.keytrans(vim.keycode(lhs))
+				assert(not keys[key], "case-variant neo-tree mappings for " .. key .. ": " .. lhs .. ", " .. tostring(keys[key]))
+				keys[key] = lhs
+			end
+			assert(mappings["<cr>"] == "open_with_window_picker", "Enter must open with the window picker")
 			assert(mappings["<space>"] == "none", "Space must remain unbound")
-			assert(type(mappings["<Tab>"][1]) == "function" and mappings["<Tab>"].config.use_float == false, "Tab must preview with the picker")
+			assert(type(mappings["<Tab>"][1]) == "function" , "Tab must preview with the picker")
 			assert(mappings["<bs>"] == "close_node", "Backspace must close nodes")
 			assert(mappings["-"] == "navigate_up", "minus must navigate to parent directory")
 			assert(mappings.f[1] == "filter_as_you_type" and mappings.f.config.keep_filter_on_submit, "f must retain live search")
@@ -288,8 +382,20 @@ local ok, err = xpcall(function()
 				assert(calls == 1, "Tab bypassed picker")
 				assert(api.nvim_buf_get_name(api.nvim_win_get_buf(target)) == parent .. "/file", "preview ignored picked window")
 				assert(api.nvim_get_current_win() == tree_win, "Tab preview stole focus")
-				commands.cancel(state)
-				assert(api.nvim_win_get_buf(target) == original_buf, "cancel did not restore preview")
+				local first = api.nvim_win_get_buf(target)
+				api.nvim_set_current_win(target)
+				vim.cmd("split")
+				local other = api.nvim_get_current_win()
+				api.nvim_win_set_buf(other, original_buf)
+				api.nvim_set_current_win(tree_win)
+				calls = 0
+				picker.pick_window = function() calls = calls + 1 return other end
+				state.resolved_mappings["<Tab>"].handler()
+				assert(api.nvim_win_get_buf(target) == first, "second Tab preview changed the earlier window")
+				api.nvim_win_close(other, true)
+				api.nvim_win_set_buf(target, original_buf)
+				picker.pick_window = function() calls = calls + 1 return target end
+				calls = 1
 				for _, key in ipairs({ "<C-x>", "<C-v>" }) do
 					state.resolved_mappings[key].handler()
 					assert(api.nvim_buf_get_name(0) == parent .. "/file", "split did not open selected file")
