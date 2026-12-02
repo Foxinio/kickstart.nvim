@@ -92,4 +92,24 @@ function M.resize(width)
 	end
 end
 
+-- state_created handler: a new tab's tree starts with the filter of the tab we came from.
+function M.inherit_filters(state)
+	if state.name ~= 'filesystem' or state.id ~= state.tabid then
+		return
+	end
+	local from = vim.api.nvim_list_tabpages()[vim.fn.tabpagenr('#')]
+	for _, other in ipairs(require('neo-tree.sources.manager')._get_all_states()) do
+		if other.name == 'filesystem' and other.tabid == from and other.id == from then
+			state.search_pattern = other.search_pattern
+			state.fuzzy_finder_mode = other.fuzzy_finder_mode
+			state.use_fzy = other.use_fzy
+			state.open_folders_before_search = vim.deepcopy(other.open_folders_before_search)
+			state.filtered_items.visible = other.filtered_items.visible
+			-- fs_scan adds the search root here before initialising it on a first render.
+			state.default_expanded_nodes = {}
+			return
+		end
+	end
+end
+
 return M

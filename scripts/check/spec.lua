@@ -295,14 +295,22 @@ local ok, err = xpcall(function()
 					return api.nvim_win_is_valid(state.winid) and api.nvim_win_get_width(state.winid) == width
 				end), "neo-tree lost preferred width after toggle: " .. width)
 			end
+			state.search_pattern = "^file$"
 			vim.cmd("tabnew")
 			require("neo-tree.command").execute({ source = "filesystem", dir = root })
 			local tab_state = require("neo-tree.sources.manager").get_state("filesystem")
+			state.search_pattern = nil
 			local tab_width = vim.wait(2000, function()
 				return tab_state.winid and api.nvim_win_is_valid(tab_state.winid) and api.nvim_win_get_width(tab_state.winid) == 70
 			end)
+			local tab_filter = tab_state.search_pattern
+			local tab_searched = vim.wait(2000, function()
+				return tab_state.tree and tab_state.tree:get_node(root .. "/parent/file") ~= nil
+			end)
 			vim.cmd("tabclose!")
 			assert(tab_width, "neo-tree width did not carry over to a new tab")
+			assert(tab_filter == "^file$", "neo-tree filter did not carry over to a new tab")
+			assert(tab_searched, "inherited neo-tree filter did not search")
 			require("plugin-utils.neo-tree").resize(original_width)
 			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
 			local mappings = state.window.mappings

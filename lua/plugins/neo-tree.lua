@@ -44,6 +44,9 @@ M.keys = {
 }
 
 M.opts = {
+	event_handlers = {
+		{ event = 'state_created', handler = require('plugin-utils.neo-tree').inherit_filters },
+	},
 	default_component_configs = {
 		indent = { with_expanders = false },
 		file_size = { enabled = false },
