@@ -85,7 +85,6 @@ M.opts = {
 				['-'] = 'navigate_up',
 				['.'] = 'set_root',
 				['<2-RightMouse>'] = 'set_root',
-				['o'] = 'open_with_window_picker',
 				-- Git navigation reveals files recursively, rather than only visible status nodes.
 				['[c'] = 'prev_git_modified',
 				[']c'] = 'next_git_modified',
@@ -114,13 +113,10 @@ M.opts = {
 				['<C-x>'] = 'split_with_window_picker',
 				['S'] = 'none', -- Search-and-reveal has no exact built-in; S must not split.
 				['s'] = 'none', -- System application opening has no built-in; s must not split.
-				['H'] = 'none', -- Independent dotfile toggle is not toggle_hidden.
+				['H'] = 'toggle_hidden',
 				-- ['I']: independent Git-ignore toggle (no built-in).
 				-- ['B']: filter to listed buffers; [e]/]e: diagnostic navigation (no built-ins).
 				-- <any>: Git-clean, bookmark-only and custom-rule filter toggles (no built-ins).
-				-- Native oc/od/og/om/on/os/ot conflict with o opening files.
-				['oc'] = 'none', ['od'] = 'none', ['og'] = 'none',
-				['om'] = 'none', ['on'] = 'none', ['os'] = 'none', ['ot'] = 'none',
 			},
 		},
 		bind_to_cwd = true,

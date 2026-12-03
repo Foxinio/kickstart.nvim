@@ -330,9 +330,13 @@ local ok, err = xpcall(function()
 			assert(mappings["/"] == "none", "/ must use Neovim search")
 			assert(mappings["."] == "set_root", ". must set cwd")
 			assert(mappings["<C-x>"] == "split_with_window_picker", "filesystem defaults overrode Ctrl-X")
-			assert(mappings.o == "open_with_window_picker" and mappings.oc == "none", "o must open without order-key conflicts")
+			assert(mappings.o[1] == "show_help" and mappings.o.config.prefix_key == "o" and mappings.o.nowait == false, "o must show the sorting menu and allow sorting shortcuts")
+			for key, order in pairs({ c = "created", d = "diagnostics", g = "git_status", m = "modified", n = "name", s = "size", t = "type" }) do
+				assert(mappings["o" .. key][1] == "order_by_" .. order, "missing sorting shortcut: o" .. key)
+			end
 			assert(mappings.D == "trash" and mappings.c == "copy_to_clipboard", "filesystem defaults overrode file actions")
-			assert(mappings.y == "none" and mappings.s == "none" and mappings.S == "none" and mappings.H == "none", "unsupported actions must not run unrelated defaults")
+			assert(mappings.y == "none" and mappings.s == "none" and mappings.S == "none", "unsupported actions must not run unrelated defaults")
+			assert(mappings.H == "toggle_hidden", "H must toggle hidden files")
 			assert(mappings.z == "close_all_nodes" and mappings.R == "refresh", "<any> actions must keep native keys")
 			for _, map in ipairs(api.nvim_buf_get_keymap(state.bufnr, "n")) do
 				assert(map.lhs ~= " ", "Space has a buffer mapping")
