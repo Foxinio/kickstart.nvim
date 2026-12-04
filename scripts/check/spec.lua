@@ -89,8 +89,42 @@ local ok, err = xpcall(function()
 		dofile(vim.fn.stdpath('config') .. '/scripts/check/blink-cmdline.lua').run()
 	end)
 
+	check("lualine hides branch, encoding and fileformat", function()
+		load("lualine.nvim")
+		local sections = require("lualine").get_config().sections
+		for _, section in pairs(sections) do
+			for _, component in ipairs(section) do
+				local name = type(component) == "table" and component[1] or component
+				assert(name ~= "branch" and name ~= "encoding" and name ~= "fileformat", "lualine shows " .. tostring(name))
+			end
+		end
+	end)
+
 	check("overseer stays lazy at startup", function()
 		assert(not lazy_plugin("overseer.nvim")._.loaded, "overseer.nvim was loaded during startup")
+	end)
+
+	check("Codex selects antmicro only when available", function()
+		local home = vim.env.CODEX_HOME
+		local readable = vim.fn.filereadable
+		local ok, err = xpcall(function()
+			local command = require("plugin-utils.codex").command
+			vim.env.CODEX_HOME = "/tmp/codex profile test"
+			vim.fn.filereadable = function(path)
+				assert(path == "/tmp/codex profile test/antmicro.config.toml", "wrong profile path")
+				return 1
+			end
+			assert(vim.deep_equal(command(), { "codex", "--profile", "antmicro" }), "missing profile argument")
+			vim.env.CODEX_HOME = nil
+			vim.fn.filereadable = function(path)
+				assert(path == vim.fn.expand("~/.codex/antmicro.config.toml"), "wrong default profile path")
+				return 0
+			end
+			assert(vim.deep_equal(command(), { "codex" }), "missing profile must use plain codex")
+		end, debug.traceback)
+		vim.env.CODEX_HOME = home
+		vim.fn.filereadable = readable
+		assert(ok, err)
 	end)
 
 	check("LSP server configs", function()
@@ -271,10 +305,13 @@ local ok, err = xpcall(function()
 		local root = vim.fn.tempname()
 		vim.fn.mkdir(root .. "/parent/child", "p")
 		vim.fn.writefile({}, root .. "/parent/file")
+		local long_name = string.rep("long_name_", 12) .. "end"
+		vim.fn.writefile({}, root .. "/" .. long_name)
 		local cwd = vim.fn.getcwd()
 		local ok, err = xpcall(function()
 			require("neo-tree.command").execute({ source = "filesystem", dir = root })
 			local state = require("neo-tree.sources.manager").get_state("filesystem")
+			assert(state.search_limit == math.huge, "neo-tree filter results are limited to " .. tostring(state.search_limit))
 			vim.fn.writefile({}, root .. "/parent/file.bak")
 			for _, case in ipairs({
 				{ "file$", 1 }, { "^file$", 1 }, { "file", 2 },
@@ -313,6 +350,21 @@ local ok, err = xpcall(function()
 			assert(tab_searched, "inherited neo-tree filter did not search")
 			require("plugin-utils.neo-tree").resize(original_width)
 			assert(vim.wait(2000, function() return state.tree and state.tree:get_node(root .. "/parent") ~= nil end), "missing parent fixture")
+			local long_line
+			assert(vim.wait(2000, function()
+				for _, line in ipairs(api.nvim_buf_get_lines(state.bufnr, 0, -1, false)) do
+					if line:find("long_name_", 1, true) then
+						long_line = line
+						return true
+					end
+				end
+			end), "long file name not rendered")
+			assert(long_line:find(long_name, 1, true), "long file name truncated: " .. long_line)
+			api.nvim_win_call(state.winid, function()
+				vim.fn.search("long_name_")
+				vim.cmd("normal! 0" .. "20zl")
+				assert(vim.fn.winsaveview().leftcol > 0, "neo-tree cannot scroll horizontally")
+			end)
 			local mappings = state.window.mappings
 			local keys = {}
 			for lhs in pairs(mappings) do

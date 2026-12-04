@@ -47,6 +47,31 @@ M.opts = {
 	event_handlers = {
 		{ event = 'state_created', handler = require('plugin-utils.neo-tree').inherit_filters },
 	},
+	-- No width-filling "container": it truncates long names and pads lines to the
+	-- window width, which blocks horizontal scrolling. Status markers go in front.
+	renderers = {
+		directory = {
+			{ 'indent' },
+			{ 'icon' },
+			{ 'diagnostics', errors_only = true, hide_when_expanded = true },
+			{ 'git_status', hide_when_expanded = true },
+			{ 'current_filter' },
+			{ 'name' },
+			{ 'symlink_target', highlight = 'NeoTreeSymbolicLinkTarget' },
+			{ 'clipboard' },
+		},
+		file = {
+			{ 'indent' },
+			{ 'icon' },
+			{ 'modified' },
+			{ 'diagnostics' },
+			{ 'git_status' },
+			{ 'name' },
+			{ 'symlink_target', highlight = 'NeoTreeSymbolicLinkTarget' },
+			{ 'clipboard' },
+			{ 'bufnr' },
+		},
+	},
 	default_component_configs = {
 		indent = { with_expanders = false },
 		file_size = { enabled = false },
@@ -122,6 +147,7 @@ M.opts = {
 		bind_to_cwd = true,
 		find_command = 'find',
 		find_args = require('plugin-utils.neo-tree').regex_find_args,
+		search_limit = math.huge, -- Default 50 silently drops filter results.
 		cwd_target = { sidebar = 'global', current = 'global' },
 		group_empty_dirs = true,
 		use_libuv_file_watcher = true,

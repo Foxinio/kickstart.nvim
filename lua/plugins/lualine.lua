@@ -30,6 +30,9 @@ M.opts = {
 		section_separators = '',
 	},
 	sections = {
+		-- Defaults minus branch, encoding and fileformat (OS icon).
+		lualine_b = { 'diff', 'diagnostics' },
+		lualine_x = { 'filetype' },
 		lualine_y = { windsurf },
 		-- lualine_a = { "mode", { require("easy-dotnet.ui-modules.jobs").lualine } },
 	},
