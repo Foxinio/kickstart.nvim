@@ -223,8 +223,20 @@ local ok, err = xpcall(function()
 		assert(ok, err)
 	end)
 
+	check("terminal <C-r> is mapped globally", function()
+		-- which-key's per-buffer trigger can be missing; then <C-r> reached opencode (rename session).
+		local map = vim.fn.maparg("<C-r>", "t", false, true)
+		assert(map.buffer == 0 and map.callback, "terminal <C-r> must be a real global mapping")
+	end)
+
 	check("q: command-line window is disabled", function()
-		assert(vim.fn.maparg("q:", "n"):lower() == "<nop>", "q: is not mapped to <Nop>")
+		-- A `q:` <Nop> map is not enough: after 'timeoutlen' plain q still opens it.
+		local map = vim.fn.maparg("q", "n", false, true)
+		assert(map.expr == 1 and map.callback, "q must read its argument without a mapping timeout")
+		vim.api.nvim_feedkeys(":", "n", false)
+		assert(map.callback() == "", "q: must do nothing")
+		vim.api.nvim_feedkeys("a", "n", false)
+		assert(map.callback() == "qa", "q must still record macros")
 	end)
 
 	check("Overseer colours task output", function()

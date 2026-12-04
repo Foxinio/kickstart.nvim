@@ -23,6 +23,11 @@ vim.keymap.set('n', '<c-s-tab>', function() vim.cmd('tabNext') end, { desc = "Pr
 vim.keymap.set('t', '<Esc>', '<Esc>')
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>')
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
+-- Terminal <C-r>: a real mapping, so <C-r> never falls through to the terminal app (opencode: rename session)
+-- when which-key has not attached its trigger to the terminal buffer.
+vim.keymap.set('t', '<C-r>', function()
+	whichKey.show({ keys = '<C-r>', mode = 't' })
+end, { desc = 'registers' })
 
 vim.api.nvim_create_autocmd('TermOpen', {
 	callback = function(event)
@@ -69,8 +74,15 @@ vim.keymap.set('i', '<C-Right>', '<C-o>e<Right>')
 
 vim.keymap.set('c', '<M-BS>', '<C-W>', { desc = "Delete previous word" })
 
--- Disable the command-line history window (built-in q:)
-vim.keymap.set('n', 'q:', '<Nop>')
+-- Disable the command-line history window (built-in q:). A plain `q:` map
+-- times out after 'timeoutlen', so read q's argument without a timeout instead.
+vim.keymap.set('n', 'q', function()
+	if vim.fn.reg_recording() ~= '' then
+		return 'q'
+	end
+	local char = vim.fn.getcharstr()
+	return char == ':' and '' or 'q' .. char
+end, { expr = true, desc = "Record macro (q: disabled)" })
 
 vim.api.nvim_create_autocmd("CmdwinEnter", {
 	callback = function()
