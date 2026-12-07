@@ -40,7 +40,10 @@ end
 local function finish()
 	local warnings = (PluginCheck and PluginCheck.notifications) or {}
 	for _, msg in ipairs(warnings) do
-		report("FAIL", "startup notification", msg:gsub("\n", " "):sub(1, 200))
+		-- verilator-dev searches cwd for its binary; the config dir never has one.
+		if not msg:match("^No verilator_bin_dbg under ") then
+			report("FAIL", "startup notification", msg:gsub("\n", " "):sub(1, 200))
+		end
 	end
 	local messages = api.nvim_exec2("messages", { output = true }).output
 	local seen = {}
@@ -159,6 +162,54 @@ local ok, err = xpcall(function()
 			assert(commands[name], ":" .. name .. " missing")
 		end
 		vim.cmd("bwipeout!")
+	end)
+
+	-- Regression: Gitsigns diffthis silently opened nothing (a gitsigns update
+	-- mid-session left an old gitsigns.util loaded under a new diffthis.lua).
+	check("Gitsigns diffthis mappings open a diff split", function()
+		local repo = vim.fn.tempname()
+		vim.fn.mkdir(repo, "p")
+		local function git(...)
+			local res = vim.system({ "git", "-C", repo, "-c", "user.name=check", "-c", "user.email=check@example.com", "-c", "commit.gpgsign=false", ... }):wait()
+			assert(res.code == 0, "git " .. table.concat({ ... }, " ") .. ": " .. (res.stderr or ""))
+		end
+		local file = repo .. "/file.txt"
+		git("init", "-q")
+		vim.fn.writefile({ "one" }, file)
+		git("add", ".")
+		git("commit", "-qm", "one")
+		vim.fn.writefile({ "one", "two" }, file)
+		git("commit", "-qam", "two")
+		vim.fn.writefile({ "one", "two", "three" }, file)
+		vim.cmd.tabnew(file)
+		local buf = api.nvim_get_current_buf()
+		local ok, err = xpcall(function()
+			assert(vim.wait(5000, function()
+				return require("gitsigns.cache").cache[buf] ~= nil
+			end), "gitsigns did not attach")
+			-- <leader>hd diffs against the index, <leader>hD against HEAD~.
+			for keys, base in pairs({ hd = ":0", hD = "HEAD~" }) do
+				vim.cmd("silent! only")
+				vim.cmd("diffoff!")
+				vim.fn.maparg((vim.g.mapleader or "\\") .. keys, "n", false, true).callback()
+				local dbuf
+				vim.wait(5000, function()
+					for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+						local name = api.nvim_buf_get_name(api.nvim_win_get_buf(win))
+						if name:match("^gitsigns://") and vim.wo[win].diff then
+							dbuf = api.nvim_win_get_buf(win)
+						end
+					end
+					return dbuf ~= nil and vim.wo.diff
+				end)
+				assert(dbuf, "<leader>" .. keys .. " opened no diff split")
+				assert(api.nvim_buf_get_name(dbuf):find("//" .. base .. ":file.txt", 1, true), "<leader>" .. keys .. " diffed wrong revision")
+				assert(#api.nvim_buf_get_lines(dbuf, 0, -1, false) == (base == ":0" and 2 or 1), "<leader>" .. keys .. " wrong revision text")
+			end
+		end, debug.traceback)
+		vim.cmd("diffoff!")
+		vim.cmd("tabclose!")
+		assert(ok, err)
 	end)
 
 	check(":Float opens a float", function()
