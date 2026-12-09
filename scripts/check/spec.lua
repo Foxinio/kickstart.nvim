@@ -316,6 +316,20 @@ local ok, err = xpcall(function()
 		assert(open, "find_files prompt did not open")
 	end)
 
+	check("ast-grep parses .v files as systemverilog", function()
+		if vim.fn.executable("ast-grep") == 0 then
+			return "ast-grep not installed"
+		end
+		local dir = vim.fn.tempname()
+		vim.fn.mkdir(dir, "p")
+		vim.fn.writefile({ "module m; logic a; endmodule" }, dir .. "/t.v")
+		local ast_grep = require("editable-telescope.ast_grep")
+		local conf = require("plugins.telescope").opts.extensions.editable.ast_grep
+		local cmd = ast_grep.with_pattern(ast_grep.build({ sgconfig = conf.sgconfig }), "logic $A;", { dir })
+		local out = vim.system(cmd, { text = true }):wait()
+		assert(out.stdout:find('"language":"systemverilog"', 1, true), "no match: " .. out.stderr)
+	end)
+
 	check("search-replace opens", function()
 		require("search_replace").open()
 		vim.wait(500)
@@ -333,6 +347,12 @@ local ok, err = xpcall(function()
 		local breakpoints = require("dap-extra").breakpoints
 		assert(type(breakpoints.set_command) == "function", "dap-extra lacks command breakpoints (update it)")
 		assert(type(breakpoints.chain) == "function", "dap-extra lacks breakpoint chains (update it)")
+		local data_bps = require("dap-extra").data_breakpoints
+		assert(type(data_bps) == "table" and type(data_bps.set) == "function"
+			and type(data_bps.watch_write) == "function", "dap-extra lacks data breakpoints (update it)")
+		for _, command in ipairs({ "DapWatchWrite", "DapWatchRead", "DapWatchAccess", "DapWatchList", "DapWatchClear" }) do
+			assert(api.nvim_get_commands({})[command], ":" .. command .. " missing")
+		end
 		local buf = api.nvim_get_current_buf()
 		local editing_tab = api.nvim_get_current_tabpage()
 		dapui.open()

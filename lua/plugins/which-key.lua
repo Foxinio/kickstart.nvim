@@ -62,6 +62,8 @@ M.config = function(_, opts)
 		{ "<leader>c_", hidden = true },
 		{ "<leader>d",  group = "[D]ocument" },
 		{ "<leader>d_", hidden = true },
+		{ "<leader>db", group = "[B]reakpoints" },
+		{ "<leader>dm", group = "[M]emory watch", mode = { "n", "x" } },
 		{ "<leader>g",  group = "[G]o to" },
 		{ "<leader>g_", hidden = true },
 		{ "<leader>h",  group = "Git [H]unk" },

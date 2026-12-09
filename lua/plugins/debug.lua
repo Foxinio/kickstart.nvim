@@ -51,6 +51,16 @@ M.keys = {
 	{ '<leader>dbs', function() require('dap-extra').breakpoints.set_command() end, desc = 'Debug: Breakpoint Command' },
 	{ '<leader>dbw', function() require('dap-extra').breakpoints.chain() end, desc = 'Debug: Breakpoint Watch Parent' },
 
+	-- Data breakpoints (watchpoints): expression/address under the cursor or the selection
+	{ '<leader>dmw', function() require('dap-extra').data_breakpoints.watch_write() end, mode = { 'n', 'x' }, desc = 'Debug: Watch write (cursor/selection)' },
+	{ '<leader>dmr', function() require('dap-extra').data_breakpoints.watch_read() end, mode = { 'n', 'x' }, desc = 'Debug: Watch read (cursor/selection)' },
+	{ '<leader>dma', function() require('dap-extra').data_breakpoints.watch_access() end, mode = { 'n', 'x' }, desc = 'Debug: Watch access (cursor/selection)' },
+	{ '<leader>dmW', '<cmd>DapWatchWrite<cr>', desc = 'Debug: Watch write (prompt)' },
+	{ '<leader>dmR', '<cmd>DapWatchRead<cr>', desc = 'Debug: Watch read (prompt)' },
+	{ '<leader>dmA', '<cmd>DapWatchAccess<cr>', desc = 'Debug: Watch access (prompt)' },
+	{ '<leader>dml', '<cmd>DapWatchList<cr>', desc = 'Debug: List watchpoints' },
+	{ '<leader>dmc', '<cmd>DapWatchClear<cr>', desc = 'Debug: Clear watchpoints' },
+
 	-- Stack navigation
 	{ '<leader>dS', debug.action(function() require('telescope').extensions.dap.frames() end), desc = 'Debug: Select Stack Frame' },
 	{ '<leader>dj', debug.action(function() require('dap').down() end), desc = 'Debug: Go down current stacktrace' },

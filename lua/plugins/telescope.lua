@@ -59,7 +59,23 @@ M.keys = {
 
 M.opts = {
 	extensions = {
-		editable = { remember_query = true },
+		editable = {
+			remember_query = true,
+			ast_grep = {
+				-- ast-grep has no built-in (System)Verilog; use nvim-treesitter's parser.
+				sgconfig = {
+					customLanguages = {
+						systemverilog = {
+							libraryPath = vim.fn.stdpath('data') .. '/lazy/nvim-treesitter/parser/verilog.so',
+							languageSymbol = 'tree_sitter_verilog',
+							extensions = { 'v', 'vh', 'sv', 'svh' },
+							expandoChar = '_',
+						},
+					},
+				},
+				filetype_langs = { verilog = 'systemverilog' },
+			},
+		},
 	},
 	defaults = {
 		layout_strategy = 'vertical',
