@@ -330,6 +330,27 @@ local ok, err = xpcall(function()
 		assert(out.stdout:find('"language":"systemverilog"', 1, true), "no match: " .. out.stderr)
 	end)
 
+	-- Regression: neo-tree's directory hijack cd's only from a debounced callback
+	-- and :cd never updates $PWD, so Claude started in the launch directory.
+	check("nvim <dir> enters <dir> on VimEnter and updates $PWD", function()
+		local root = vim.uv.fs_realpath(vim.fs.dirname(vim.fn.tempname())) .. "/cwd-check-" .. vim.uv.getpid()
+		vim.fn.mkdir(root .. "/launch/target", "p")
+		local launch, target = root .. "/launch", root .. "/launch/target"
+		local probe = [[lua vim.api.nvim_create_autocmd('VimEnter', { callback = function()
+			local pwd = vim.fn.system({ 'sh', '-c', 'printf %s "$PWD"' })
+			-- neo-tree has already swapped the directory buffer out of the window.
+			io.stdout:write(vim.json.encode({ cwd = vim.fn.getcwd(), pwd = pwd, buf = vim.api.nvim_buf_get_name(1) }))
+			vim.cmd('qa!')
+		end })]]
+		local out = vim.system({ vim.v.progpath, "--headless", "-u", vim.fn.stdpath("config") .. "/init.lua",
+			"-c", probe, "target" }, { cwd = launch, env = { PWD = launch }, text = true }):wait(30000)
+		local ok, got = pcall(vim.json.decode, out.stdout:match("{.*}") or "")
+		assert(ok, "no probe output: " .. out.stdout .. out.stderr)
+		assert(got.cwd == target, "cwd is " .. got.cwd)
+		assert(got.pwd == target, "job $PWD is " .. got.pwd)
+		assert(vim.fs.normalize(got.buf) == target, "argument buffer is " .. got.buf)
+	end)
+
 	check("search-replace opens", function()
 		require("search_replace").open()
 		vim.wait(500)

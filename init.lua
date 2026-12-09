@@ -26,6 +26,9 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- Before plugins, so its VimEnter `cd <dir>` runs ahead of theirs.
+require('utils.cwd').setup()
+
 -- scripts/check/run sets NVIM_PLUGIN_CHECK=1: test what is installed, never
 -- install or update anything.
 local plugin_check = vim.env.NVIM_PLUGIN_CHECK == '1'
