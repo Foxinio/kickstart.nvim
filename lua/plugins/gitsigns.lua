@@ -5,6 +5,9 @@ local M = {
 	'lewis6991/gitsigns.nvim',
 }
 
+-- Upstream dropped Neovim 0.11 in 18afa45; unpin after moving to 0.12.
+M.commit = 'c932f605baf74156ecfd2f6de4e498cdb815e310'
+
 M.opts = {
 	-- See `:help gitsigns.txt`
 	signs = {

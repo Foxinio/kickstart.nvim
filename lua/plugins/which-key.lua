@@ -70,6 +70,7 @@ M.config = function(_, opts)
 		{ "<leader>h_", hidden = true },
 		{ "<leader>r",  group = "[R]ename" },
 		{ "<leader>r_", hidden = true },
+		{ "<leader>R",  group = "[R]edmine" },
 		{ "<leader>s",  group = "[S]earch" },
 		{ "<leader>s_", hidden = true },
 		{ "<leader>t",  group = "[T]oggle" },
