@@ -36,20 +36,26 @@ M.keys = {
 	{ '<leader>sf', function()
 		require('telescope').extensions.editable.find_files({
 			prompt_title = 'Find Files',
+			default_text = require('plugin-utils.telescope').visual_selection(),
 		})
-	end, desc = '[S]earch [F]iles' },
+	end, mode = { 'n', 'x' }, desc = '[S]earch [F]iles' },
 	{ '<leader>sF', function()
 		require('telescope').extensions.editable.find_files({
 			prompt_title = 'Find Files (All)',
 			hidden = true,
 			no_ignore = true,
+			default_text = require('plugin-utils.telescope').visual_selection(),
 		})
-	end, desc = '[S]earch All [F]iles' },
+	end, mode = { 'n', 'x' }, desc = '[S]earch All [F]iles' },
 	{ '<leader>sh', function() require('telescope.builtin').help_tags() end, desc = '[S]earch [H]elp' },
 	-- TODO: Fix slow word search in large projects under GUI Neovim; initial results require cursor movement.
 	{ '<leader>sw', function() require('telescope.builtin').grep_string() end, desc = '[S]earch current [W]ord' },
 	{ '<leader>sa', function() require('telescope').extensions.editable.ast_grep() end, desc = '[S]earch [A]st grep with editable rg flags' },
-	{ '<leader>sg', function() require('telescope').extensions.editable.live_grep() end, desc = '[S]earch [G]rep with editable rg flags' },
+	{ '<leader>sg', function()
+		require('telescope').extensions.editable.live_grep({
+			default_text = require('plugin-utils.telescope').visual_selection_regex(),
+		})
+	end, mode = { 'n', 'x' }, desc = '[S]earch [G]rep with editable rg flags' },
 	{ '<leader>sG', function() require('telescope').extensions.editable.live_grep({ additional_args = { '--no-ignore', '--hidden' } }) end, desc = '[S]earch all with editable rg flags' },
 	{ '<leader>sd', function() require('telescope.builtin').diagnostics() end, desc = '[S]earch [D]iagnostics' },
 	{ '<leader>sr', function() require('telescope.builtin').resume() end, desc = '[S]earch [R]esume' },

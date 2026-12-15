@@ -2,6 +2,9 @@ local M = {
 	"olimorris/codecompanion.nvim",
 }
 
+-- Upstream dropped Neovim 0.11 in 174862f; unpin after moving to 0.12.
+M.commit = 'b94fa778e12c7852340edf7fd5fdb038e0be5b9d'
+
 M.opts = {
 	adapters = {
 		acp = {

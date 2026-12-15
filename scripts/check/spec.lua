@@ -316,6 +316,28 @@ local ok, err = xpcall(function()
 		assert(open, "find_files prompt did not open")
 	end)
 
+	check("visual search mappings prefill the prompt", function()
+		local function prompt_for(lhs, keys)
+			vim.cmd("enew!")
+			api.nvim_buf_set_lines(0, 0, -1, false, { "\tfoo(a[0]).bar", "second" })
+			vim.cmd("normal! gg" .. keys)
+			vim.fn.maparg("<leader>" .. lhs, "x", false, true).callback()
+			vim.wait(500)
+			local prompt = require("telescope.actions.state").get_current_line()
+			close_telescope()
+			return prompt
+		end
+		load("telescope.nvim")
+		for _, lhs in ipairs({ "sf", "sF" }) do
+			local got = prompt_for(lhs, "Vj")
+			assert(got == "foo(a[0]).bar", lhs .. " prompt: " .. got)
+		end
+		local got = prompt_for("sg", "wve")
+		assert(got == "foo", "sg prompt: " .. got)
+		got = prompt_for("sg", "V")
+		assert(got == "foo\\(a\\[0\\]\\)\\.bar", "sg must escape regex characters: " .. got)
+	end)
+
 	check("ast-grep parses .v files as systemverilog", function()
 		if vim.fn.executable("ast-grep") == 0 then
 			return "ast-grep not installed"

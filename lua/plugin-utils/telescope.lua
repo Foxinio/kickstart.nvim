@@ -1,5 +1,28 @@
 local M = {}
 
+-- First non-blank selected line, trimmed, since prompts are single-line.
+-- Leaves visual mode. Returns nil when there is no selection.
+function M.visual_selection()
+	local mode = vim.fn.mode()
+	if not mode:match('^[vV\22]$') then
+		return nil
+	end
+	local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = mode })
+	vim.cmd.normal({ '\27', bang = true })
+	for _, line in ipairs(lines) do
+		local text = vim.trim(line)
+		if text ~= '' then
+			return text
+		end
+	end
+end
+
+-- The selection escaped to match literally in ripgrep.
+function M.visual_selection_regex()
+	local text = M.visual_selection()
+	return text and (text:gsub('[\\%.%+%*%?%(%)|%[%]{}%^%$]', '\\%0'))
+end
+
 function M.find_git_root()
 	local current_file = vim.api.nvim_buf_get_name(0)
 	local current_dir

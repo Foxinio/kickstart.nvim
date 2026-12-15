@@ -18,7 +18,7 @@ M.dependencies = {
 	},
 	{
 		'saghen/blink.compat',
-		-- dependencies = { "hrsh7th/nvim-cmp" },
+		-- Provides the `cmp` module itself, so nvim-cmp is not needed.
 		version = '2.*',
 		opts = {
 			debug = true,
@@ -37,8 +37,6 @@ M.dependencies = {
 		version = "v2.5",
 		build = "make install_jsregexp"
 	},
-
-	'hrsh7th/nvim-cmp',
 }
 
 M.appearance = {
